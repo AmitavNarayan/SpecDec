@@ -27,7 +27,7 @@ class EnsembleSpecdec():
                  draft_model: AutoModelForCausalLM,
                  head_dtype: torch.dtype = torch.float32,
                  lr: float = 5e-4,
-                 max_new_tokens: int = 400,
+                 max_new_tokens: int = 200,
                  load_dir: str = None):
         self.tokenizer = tokenizer
         self.m = model
@@ -161,14 +161,18 @@ if __name__=="__main__":
     draft_model = AutoModelForCausalLM.from_pretrained("/scratch/an4245/Qwen2.5-1.5B-Instruct", device_map="cuda", dtype=torch.bfloat16)
     model = AutoModelForCausalLM.from_pretrained("/scratch/an4245/Qwen2.5-7B-Instruct", device_map="cuda", dtype=torch.bfloat16)
     tokenizer = AutoTokenizer.from_pretrained("/scratch/an4245/Qwen2.5-Instruct-Tokenizer")
+
+    
+    num_train = 5000
+    num_test = 250
     
     news_ds = load_from_disk("/scratch/an4245/cnndm")
     math_ds = load_from_disk("/scratch/an4245/gsm8k")
 
     news = EnsembleSpecdec(tokenizer, model, draft_model)
-    news.run(ds=news_ds["train"], gold_type="str", save_dir="/scratch/an4245/Qwen2.5-1.5-7-news-head", mode="train")
-    news.run(ds=math_ds["test"], mode="test")
+    news.run(ds=news_ds["train"].select(range(num_train)), gold_type="str", save_dir="/scratch/an4245/Qwen2.5-1.5-7-news-head", mode="train", batch_size=16)
+    news.run(ds=math_ds["test"].select(range(num_test)), mode="test", batch_size=16)
 
     math = EnsembleSpecdec(tokenizer, model, draft_model)
-    math.run(ds=math_ds["train"], save_dir="/scratch/an4245/Qwen2.5-1.5-7-math-head", mode="train")
-    math.run(ds=news_ds["test"], gold_type="str", mode="test")
+    math.run(ds=math_ds["train"].select(range(num_train)), save_dir="/scratch/an4245/Qwen2.5-1.5-7-math-head", mode="train")
+    math.run(ds=news_ds["test"].select(range(num_test)), gold_type="str", mode="test")
