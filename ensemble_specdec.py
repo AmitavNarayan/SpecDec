@@ -251,5 +251,6 @@ if __name__ == "__main__":
         ds=math_ds["train"].select(range(num_train)),
         save_dir="/scratch/an4245/Qwen2.5-1.5-7-math-head",
         mode="train",
+        batch_size=8
     )
     math.run(ds=news_ds["test"].select(range(num_test)), gold_type="str", mode="test")
