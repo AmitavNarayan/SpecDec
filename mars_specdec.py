@@ -9,6 +9,7 @@ from utils.scorers import Scorer
 from vllm import LLM, SamplingParams
 from vllm.v1.sample.rejection_sampler import RejectionSampler
 import argparse
+import time
 
 curr_forward = RejectionSampler.forward
 TEMP = 0
@@ -37,15 +38,16 @@ class SpecDec:
 
     def decode(self, msgs: list[list[dict]]):
         params = SamplingParams(max_tokens = self.max_new_tokens, temperature=TEMP)   
+        t = time.time()
         outputs = [x.outputs[0].text for x in self.llm.chat(msgs, params)]
-        return outputs
+        return outputs, time.time() - t
 
     def run(self, ds: Dataset, gold_type: str):
         run = wandb.init(project="Specdec")   
         msgs = [[{"role": "user", "content": "Summarize the following article: " + row["article"]}] for row in ds]  
-        outputs = self.decode(msgs)
+        outputs, duration = self.decode(msgs)
         score = [self.scorer.score(o, row["highlights"], gold_type) for o, row in zip(outputs, ds)]  
-        wandb.log({"score": sum(score) / len(score)})  
+        wandb.log({"score": sum(score) / len(score), "duration": duration})  
         run.finish()
 
 
