@@ -11,7 +11,7 @@ from vllm.v1.sample.rejection_sampler import RejectionSampler
 import argparse
 
 curr_forward = RejectionSampler.forward
-
+TEMP = 0
 def mars_forward(self, metadata, draft_probs, target_logits, *args, logit_ratio=0.9, **kwargs):
     idx, draft = metadata.target_logits_indices, metadata.draft_token_ids
     top_two_vals, top_two_idxs = target_logits[idx].topk(2)
@@ -36,7 +36,7 @@ class SpecDec:
         self.scorer = Scorer()
 
     def decode(self, msgs: list[list[dict]]):
-        params = SamplingParams(max_tokens = self.max_new_tokens, temperature=0)   
+        params = SamplingParams(max_tokens = self.max_new_tokens, temperature=TEMP)   
         outputs = [x.outputs[0].text for x in self.llm.chat(msgs, params)]
         return outputs
 
