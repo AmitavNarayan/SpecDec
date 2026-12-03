@@ -8,7 +8,6 @@ dependencies = [
     "transformers>=5.16.1,<5.23.0",
     "vllm>=0.12",
     "wandb>=0.31.2",
-    "pipenv>=2026.10.4",
 ]
 
 
