@@ -1,9 +1,15 @@
 [project]
-name = "specdec"
+name = "constraineddec"
 version = "0.1.0"
-requires-python = ">=3.13"
+requires-python = ">=3.12, <3.13"
 dependencies = [
     "accelerate>=1.16.0",
-    "evaluate>=0.4.6",
-    "pipenv>=2026.12.4",
+    "datasets>=5.2.0",
+    "transformers>=5.16.1, <5.23.0",
+    "vllm>=0.12",
+    "wandb>=0.31.2",
+    "pipenv>=2026.10.4",
+
 ]
+
+
