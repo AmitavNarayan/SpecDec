@@ -180,7 +180,7 @@ class EnsembleSpecdec:
         gold_type: str = "int",
         save_dir: str = None,
         mode: str = "valid",
-        batch_size: int = 32,
+        batch_size: int = 8,
         num_reps: int = 4,
         temp: float = 0.5,
         eps: float = 1e-8,
@@ -241,16 +241,14 @@ if __name__ == "__main__":
         ds=news_ds["train"].select(range(num_train)),
         gold_type="str",
         save_dir="/scratch/an4245/Qwen2.5-1.5-7-news-head",
-        mode="train",
-        batch_size=8,
+        mode="train"
     )
-    news.run(ds=math_ds["test"].select(range(num_test)), mode="test", batch_size=8)
+    news.run(ds=math_ds["test"].select(range(num_test)), mode="test")
 
     math = EnsembleSpecdec(tokenizer, model, draft_model)
     math.run(
         ds=math_ds["train"].select(range(num_train)),
         save_dir="/scratch/an4245/Qwen2.5-1.5-7-math-head",
-        mode="train",
-        batch_size=8
+        mode="train"
     )
     math.run(ds=news_ds["test"].select(range(num_test)), gold_type="str", mode="test")
