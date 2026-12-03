@@ -245,7 +245,12 @@ if __name__ == "__main__":
     num_train = 5000
     max_news_len = 1024
 
-    news_ds = load_from_disk("/scratch/an4245/cnndm")["train"].filter(lambda row: len(row["prompt_ids"]) < max_news_len, keep_in_memory=True).select(range(num_train))
+    news_ds = load_from_disk("/scratch/an4245/cnndm")["train"].filter(
+        lambda ids: [len(x) < max_news_len for x in ids],
+        batched=True,
+        input_columns="prompt_ids",
+        keep_in_memory=True,
+    ).select(range(num_train))
     math_ds = load_from_disk("/scratch/an4245/gsm8k")["train"].select(range(num_train))
 
     news = EnsembleSpecdec(tokenizer, model, draft_model)
