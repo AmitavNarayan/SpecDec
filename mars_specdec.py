@@ -31,6 +31,8 @@ class SpecDec:
         logit_ratio: float = 0.9,
 
     ):
+        self.mars = mars
+        self.num_spec_tokens = num_spec_tokens
         if mars: RejectionSampler.forward = lambda self, *args, **kwargs: mars_forward(self, *args, logit_ratio=logit_ratio, **kwargs)
         self.llm = LLM(model_path, speculative_config={"method": "draft_model", "model": draft_model_path, "num_speculative_tokens": num_spec_tokens})
         self.max_new_tokens = max_new_tokens
@@ -43,7 +45,7 @@ class SpecDec:
         return outputs, time.time() - t
 
     def run(self, ds: Dataset, gold_type: str):
-        run = wandb.init(project="Specdec")   
+        run = wandb.init(project="Specdec", config={"mars": self.mars, "num_spec_tokens": self.num_spec_tokens})
         msgs = [[{"role": "user", "content": "Summarize the following article: " + row["article"]}] for row in ds]  
         outputs, duration = self.decode(msgs)
         score = [self.scorer.score(o, row["highlights"], gold_type) for o, row in zip(outputs, ds)]  
@@ -54,6 +56,7 @@ class SpecDec:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--mars", action="store_true")
+    parser.add_argument("--num_spec_tokens", type=int)
     args = parser.parse_args()  
     draft_model_path = "/scratch/an4245/Qwen2.5-1.5B-Instruct"
     model_path = "/scratch/an4245/Qwen2.5-7B-Instruct"
@@ -62,8 +65,8 @@ if __name__ == "__main__":
     max_news_len = 5000  
 
     tokenizer = AutoTokenizer.from_pretrained("/scratch/an4245/Qwen2.5-Instruct-Tokenizer")
-    news_ds = load_dataset("abisee/cnn_dailymail")["test"].filter(lambda row: len(tokenizer(row["article"]).input_ids) < max_news_len).select(num_train)
-    news = SpecDec(args.mars, model_path, draft_model_path)   
+    news_ds = load_dataset("abisee/cnn_dailymail", "3.0.0")["test"].filter(lambda row: len(tokenizer(row["article"]).input_ids) < max_news_len).select(range(num_train))
+    news = SpecDec(args.num_spec_tokens, args.mars, model_path, draft_model_path)   
     news.run(
         ds=news_ds,
         gold_type="str",
