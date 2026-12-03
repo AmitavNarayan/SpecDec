@@ -2,6 +2,9 @@ import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer, DynamicCache
 from datasets import Dataset
 from torch.utils.data import DataLoader
+import os   
+import torch.distributed as dist  
+from torch.utils.data.distributed import DistributedSampler 
 import re
 import wandb
 from datasets import load_from_disk
@@ -50,6 +53,8 @@ class EnsembleSpecdec:
         )
         if load_dir is not None:
             self.head.load_state_dict(torch.load(load_dir))
+        for param in self.head.parameters():
+            dist.broadcast(param.data, src=0)
         self.head_optim = torch.optim.AdamW(self.head.parameters(), lr=lr)
         self.max_new_tokens = max_new_tokens
         self.v = len(self.tokenizer)
@@ -179,7 +184,6 @@ class EnsembleSpecdec:
         ds: Dataset,
         gold_type: str = "int",
         save_dir: str = None,
-        mode: str = "valid",
         batch_size: int = 8,
         num_reps: int = 4,
         temp: float = 0.5,
@@ -187,11 +191,17 @@ class EnsembleSpecdec:
         reg: float = 0.3,
     ):
 
-        run = wandb.init(project="Specdec")
+        
+        run = wandb.init(
+            project="Specdec", mode=None if dist.get_rank() == 0 else "disabled"
+        )
 
         temp = max(temp, 0.01)
         loader = DataLoader(
-            ds, batch_size=batch_size, shuffle=True, collate_fn=self.collate_fn
+            ds,
+            batch_size=batch_size,
+            sampler=DistributedSampler(ds, shuffle=True),
+            collate_fn=self.collate_fn,
         )
         for batch in loader:
             prompt = (
@@ -202,17 +212,15 @@ class EnsembleSpecdec:
             gold = [g for g in batch["gold"] for _ in range(num_reps)]
             info, tv, end, prompt = self.decode(prompt, mask, temp)
             reward = self.get_reward(prefix_len, gold_type, gold, prompt, end.tolist())
-            if mode == "test":
-                with torch.no_grad():
-                    loss = self.get_loss(info, tv, end, reward, eps, reg)
-            if mode == "train":
-                loss = self.get_loss(info, tv, end, reward, eps, reg)
-                self.head_optim.zero_grad()
-                loss.backward()
-                self.head_optim.step()
-            wandb.log({f"{mode}-loss": loss.item()})
+            loss = self.get_loss(info, tv, end, reward, eps, reg)
+            self.head_optim.zero_grad()
+            loss.backward()
+            for param in self.head.parameters():
+                dist.all_reduce(param.grad, op=dist.ReduceOp.AVG)
+            self.head_optim.step()
+            wandb.log({"train-loss": loss.item()}) 
 
-        if mode == "train":
+        if save_dir is not None and dist.get_rank() == 0:   
             torch.save(self.head.state_dict(), save_dir)
 
         run.finish()
@@ -220,18 +228,21 @@ class EnsembleSpecdec:
 
 
 if __name__ == "__main__":
+    dist.init_process_group("nccl")
+    local_rank = int(os.environ["LOCAL_RANK"])
+    torch.cuda.set_device(local_rank)
+
     draft_model = AutoModelForCausalLM.from_pretrained(
-        "/scratch/an4245/Qwen2.5-1.5B-Instruct", device_map="cuda", dtype=torch.bfloat16
+        "/scratch/an4245/Qwen2.5-1.5B-Instruct", device_map=f"cuda:{local_rank}", dtype=torch.bfloat16
     )
     model = AutoModelForCausalLM.from_pretrained(
-        "/scratch/an4245/Qwen2.5-7B-Instruct", device_map="cuda", dtype=torch.bfloat16
+        "/scratch/an4245/Qwen2.5-7B-Instruct", device_map=f"cuda:{local_rank}", dtype=torch.bfloat16
     )
     tokenizer = AutoTokenizer.from_pretrained(
         "/scratch/an4245/Qwen2.5-Instruct-Tokenizer"
     )
 
     num_train = 5000
-    num_test = 250
 
     news_ds = load_from_disk("/scratch/an4245/cnndm")
     math_ds = load_from_disk("/scratch/an4245/gsm8k")
@@ -241,14 +252,12 @@ if __name__ == "__main__":
         ds=news_ds["train"].select(range(num_train)),
         gold_type="str",
         save_dir="/scratch/an4245/Qwen2.5-1.5-7-news-head",
-        mode="train"
     )
-    news.run(ds=math_ds["test"].select(range(num_test)), mode="test")
 
     math = EnsembleSpecdec(tokenizer, model, draft_model)
     math.run(
         ds=math_ds["train"].select(range(num_train)),
         save_dir="/scratch/an4245/Qwen2.5-1.5-7-math-head",
-        mode="train"
     )
-    math.run(ds=news_ds["test"].select(range(num_test)), gold_type="str", mode="test")
+
+    dist.destroy_process_group()   
