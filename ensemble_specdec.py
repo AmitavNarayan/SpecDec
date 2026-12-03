@@ -251,20 +251,13 @@ if __name__ == "__main__":
         input_columns="prompt_ids",
         keep_in_memory=True,
     ).select(range(num_train))
-    math_ds = load_from_disk("/scratch/an4245/gsm8k")["train"].select(range(num_train))
+
 
     news = EnsembleSpecdec(tokenizer, model, draft_model)
     news.run(
         ds=news_ds,
         gold_type="str",
         save_dir="/scratch/an4245/Qwen2.5-1.5-7-news-head",
-    )
-
-    math = EnsembleSpecdec(tokenizer, model, draft_model)
-    math.run(
-        ds=math_ds,
-        save_dir="/scratch/an4245/Qwen2.5-1.5-7-math-head",
-        batch_size=32
     )
 
     dist.destroy_process_group()   
