@@ -242,9 +242,9 @@ if __name__ == "__main__":
         gold_type="str",
         save_dir="/scratch/an4245/Qwen2.5-1.5-7-news-head",
         mode="train",
-        batch_size=16,
+        batch_size=8,
     )
-    news.run(ds=math_ds["test"].select(range(num_test)), mode="test", batch_size=16)
+    news.run(ds=math_ds["test"].select(range(num_test)), mode="test", batch_size=8)
 
     math = EnsembleSpecdec(tokenizer, model, draft_model)
     math.run(
