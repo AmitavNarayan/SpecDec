@@ -4,4 +4,5 @@ version = "0.1.0"
 requires-python = ">=3.13"
 dependencies = [
     "evaluate>=0.4.6",
+    "pipenv>=2026.12.4",
 ]
