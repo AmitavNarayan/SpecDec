@@ -184,7 +184,7 @@ class EnsembleSpecdec:
         ds: Dataset,
         gold_type: str = "int",
         save_dir: str = None,
-        batch_size: int = 8,
+        batch_size: int = 12,
         num_reps: int = 4,
         temp: float = 0.5,
         eps: float = 1e-8,
@@ -243,21 +243,23 @@ if __name__ == "__main__":
     )
 
     num_train = 5000
+    max_news_len = 1024
 
-    news_ds = load_from_disk("/scratch/an4245/cnndm")
-    math_ds = load_from_disk("/scratch/an4245/gsm8k")
+    news_ds = load_from_disk("/scratch/an4245/cnndm")["train"].filter(lambda row: len(row["prompt_ids"]) < max_news_len, keep_in_memory=True).select(range(num_train))
+    math_ds = load_from_disk("/scratch/an4245/gsm8k")["train"].select(range(num_train))
 
     news = EnsembleSpecdec(tokenizer, model, draft_model)
     news.run(
-        ds=news_ds["train"].select(range(num_train)),
+        ds=news_ds,
         gold_type="str",
         save_dir="/scratch/an4245/Qwen2.5-1.5-7-news-head",
     )
 
     math = EnsembleSpecdec(tokenizer, model, draft_model)
     math.run(
-        ds=math_ds["train"].select(range(num_train)),
+        ds=math_ds,
         save_dir="/scratch/an4245/Qwen2.5-1.5-7-math-head",
+        batch_size=32
     )
 
     dist.destroy_process_group()   
