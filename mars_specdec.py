@@ -33,7 +33,6 @@ class SpecDec:
 
     ):
         self.scorer = Scorer()
-        self.num_spec_tokens = num_spec_tokens
         if no_spec: self.llm = LLM(model_name)
         else:
             if mars: RejectionSampler.forward = lambda self, *args, **kwargs: mars_forward(self, *args, logit_ratio=logit_ratio, **kwargs)
@@ -59,8 +58,8 @@ class SpecDec:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--mars", action="store_true")
-    parser.add_argument("--num_spec_tokens", type=int)
-    parser.add_argument("--no_spec", action="store_true")
+    parser.add_argument("--num-spec-tokens", type=int)
+    parser.add_argument("--no-spec", action="store_true")
     args = parser.parse_args()  
     model_name = "Qwen/Qwen3-8B"
     draft_model_name = "Qwen/Qwen3-1.7B"
@@ -75,4 +74,5 @@ if __name__ == "__main__":
     news.run(
         ds=news_ds,
         gold_type="str",
+        run_name="no-spec"
     )
