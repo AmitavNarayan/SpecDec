@@ -245,13 +245,14 @@ class EnsembleSpecdec:
             reward = self.get_reward(
                 prefix_len, gold_type, batch["gold"], prompt, end.tolist()
             )
-            wandb.log({"valid-score": reward.item()})
+            score = reward.mean().item()
+            wandb.log({"valid-score": score})
 
         run.finish()
         return
 
 def load_data(num_samples: int, split: str, max_len: int, name_or_path: str):
-    ds = load_from_disk(name)[split].filter(
+    ds = load_from_disk(name_or_path)[split].filter(
         lambda ids: [len(x) < max_len for x in ids],
         batched=True,
         input_columns="prompt_ids",
