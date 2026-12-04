@@ -58,8 +58,9 @@ if __name__ == "__main__":
     parser.add_argument("--mars", action="store_true")
     parser.add_argument("--num_spec_tokens", type=int)
     args = parser.parse_args()  
-    draft_model_path = "/scratch/an4245/Qwen2.5-1.5B-Instruct"
-    model_path = "/scratch/an4245/Qwen2.5-7B-Instruct"
+    draft_model_name = "Qwen/Qwen3-8B"
+    model_name = "Qwen/Qwen3-1.7B"
+
 
     num_test = 5000
     max_news_len = 5000  
