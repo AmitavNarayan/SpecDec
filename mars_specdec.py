@@ -23,6 +23,7 @@ def mars_forward(self, metadata, draft_probs, target_logits, *args, logit_ratio=
 
 @dataclass
 class SpecDecConfig:
+    group_name: str = "autoreg_sweep"
     model_name: str = "Qwen/Qwen3-8B"
     draft_model_name: str = "Qwen/Qwen3-1.7B"
     autoreg: bool = False
@@ -53,8 +54,8 @@ class SpecDec:
         outputs = [x.outputs[0].text for x in self.llm.chat(msgs, params, chat_template_kwargs={"enable_thinking": False})]
         return outputs, time.time() - t
 
-    def run(self, ds: Dataset, gold_type: str, group_name: str):
-        run = wandb.init(project="SpecDec", group=group_name, config=vars(self.cfg))
+    def run(self, ds: Dataset, gold_type: str):
+        run = wandb.init(project="SpecDec", config=vars(self.cfg))
         msgs = [[{"role": "user", "content": "Summarize the following article: " + row["article"]}] for row in ds]  
         outputs, duration = self.decode(msgs)
         score = [self.scorer.score(o, row["highlights"], gold_type) for o, row in zip(outputs, ds)]  
@@ -74,5 +75,4 @@ if __name__ == "__main__":
     news.run(
         ds=news_ds,
         gold_type="str",
-        group_name="autoreg_sweep",
     )
