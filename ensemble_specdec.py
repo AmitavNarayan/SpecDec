@@ -6,6 +6,7 @@ import re
 import wandb
 from datasets import load_from_disk
 from utils.scorers import Scorer
+from statistics import mean
 
 
 class Head(torch.nn.Module):
@@ -237,19 +238,24 @@ class EnsembleSpecdec:
             shuffle=True,
             collate_fn=self.collate_fn,
         )
+        scores = []
+        durations = []
         for batch in loader:
             prompt = batch["prompt_ids"].to(self.device)
             prefix_len = prompt.shape[1]
             mask = batch["mask"].to(self.device)
+            t = time.time()
             _, _, end, prompt = self.decode(prompt, mask, temp)
+            durations.append(time.time() - t)
             reward = self.get_reward(
                 prefix_len, gold_type, batch["gold"], prompt, end.tolist()
             )
-            score = reward.mean().item()
-            wandb.log({"valid-score": score})
+            scores.append(reward.mean().item())
+        wandb.log({"valid-score": mean(scores), "duration": mean(durations)})
 
         run.finish()
         return
+
 
 def load_data(num_samples: int, split: str, max_len: int, name_or_path: str):
     ds = load_from_disk(name_or_path)[split].filter(
@@ -257,7 +263,7 @@ def load_data(num_samples: int, split: str, max_len: int, name_or_path: str):
         batched=True,
         input_columns="prompt_ids",
         keep_in_memory=True,
-    )
+    ).select(range(num_samples))
     return ds
 
 
