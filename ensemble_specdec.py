@@ -255,6 +255,7 @@ class EnsembleSpecdec:
 
         run.finish()
         return
+    
 
 
 def load_data(num_samples: int, split: str, max_len: int, name_or_path: str):
