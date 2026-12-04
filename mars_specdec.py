@@ -23,7 +23,7 @@ def mars_forward(self, metadata, draft_probs, target_logits, *args, logit_ratio=
 class SpecDec:
     def __init__(
         self,
-        no_spec: bool,
+        autoreg: bool,
         num_spec_tokens: int,
         mars: bool,
         model_name: str,
@@ -35,7 +35,7 @@ class SpecDec:
     ):
         self.scorer = Scorer()
         self.max_num_seqs, self.max_new_tokens = max_num_seqs, max_new_tokens
-        if no_spec: self.llm = LLM(model_name, max_num_seqs=max_num_seqs)
+        if autoreg: self.llm = LLM(model_name, max_num_seqs=max_num_seqs)
         else:
             if mars: RejectionSampler.forward = lambda self, *args, **kwargs: mars_forward(self, *args, logit_ratio=logit_ratio, **kwargs)
             self.llm = LLM(model_name, speculative_config={"method": "draft_model", "model": draft_model_name, "num_speculative_tokens": num_spec_tokens})
@@ -61,7 +61,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--mars", action="store_true")
     parser.add_argument("--num-spec-tokens", type=int)
-    parser.add_argument("--no-spec", action="store_true")
+    parser.add_argument("--autoreg", action="store_true")
     parser.add_argument("--max-num-seqs", type=int)
     args = parser.parse_args()  
     model_name = "Qwen/Qwen3-8B"
@@ -73,7 +73,7 @@ if __name__ == "__main__":
 
     tokenizer = AutoTokenizer.from_pretrained("/scratch/an4245/Qwen2.5-Instruct-Tokenizer")
     news_ds = load_dataset("abisee/cnn_dailymail", "3.0.0")["test"].filter(lambda row: len(tokenizer(row["article"]).input_ids) < max_news_len).select(range(num_test))
-    news = SpecDec(args.no_spec, args.num_spec_tokens, args.mars, model_name, draft_model_name, max_num_seqs=args.max_num_seqs)   
+    news = SpecDec(args.autoreg, args.num_spec_tokens, args.mars, model_name, draft_model_name, max_num_seqs=args.max_num_seqs)   
     news.run(
         ds=news_ds,
         gold_type="str",
