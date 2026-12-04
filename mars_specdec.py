@@ -61,6 +61,7 @@ if __name__ == "__main__":
     parser.add_argument("--mars", action="store_true")
     parser.add_argument("--num-spec-tokens", type=int)
     parser.add_argument("--no-spec", action="store_true")
+    parser.add_argument("--max-num-seqs", type=int)
     args = parser.parse_args()  
     model_name = "Qwen/Qwen3-8B"
     draft_model_name = "Qwen/Qwen3-1.7B"
@@ -71,7 +72,7 @@ if __name__ == "__main__":
 
     tokenizer = AutoTokenizer.from_pretrained("/scratch/an4245/Qwen2.5-Instruct-Tokenizer")
     news_ds = load_dataset("abisee/cnn_dailymail", "3.0.0")["test"].filter(lambda row: len(tokenizer(row["article"]).input_ids) < max_news_len).select(range(num_test))
-    news = SpecDec(args.no_spec, args.num_spec_tokens, args.mars, model_name, draft_model_name, max_num_seqs=8)   
+    news = SpecDec(args.no_spec, args.num_spec_tokens, args.mars, model_name, draft_model_name, max_num_seqs=args.max_num_seqs)   
     news.run(
         ds=news_ds,
         gold_type="str",
