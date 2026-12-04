@@ -59,8 +59,8 @@ if __name__ == "__main__":
     parser.add_argument("--mars", action="store_true")
     parser.add_argument("--num_spec_tokens", type=int)
     args = parser.parse_args()  
-    draft_model_name = "Qwen/Qwen3-8B"
-    model_name = "Qwen/Qwen3-1.7B"
+    model_name = "Qwen/Qwen3-8B"
+    draft_model_name = "Qwen/Qwen3-1.7B"
 
 
     num_test = 5000
