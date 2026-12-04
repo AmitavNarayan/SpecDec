@@ -45,7 +45,7 @@ class SpecDec:
     def decode(self, msgs: list[list[dict]]):
         params = SamplingParams(max_tokens = self.max_new_tokens, temperature=TEMP)   
         t = time.time()
-        outputs = [x.outputs[0].text for x in self.llm.chat(msgs, params)]
+        outputs = [x.outputs[0].text for x in self.llm.chat(msgs, params, chat_template_kwargs={"enable_thinking": False})]
         return outputs, time.time() - t
 
     def run(self, ds: Dataset, gold_type: str, run_name: str):
