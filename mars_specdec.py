@@ -29,11 +29,12 @@ class SpecDec:
         model_name: str,
         draft_model_name: str,
         max_new_tokens: int = 200,
+        max_num_seqs: int = None,
         logit_ratio: float = 0.9,
 
     ):
         self.scorer = Scorer()
-        if no_spec: self.llm = LLM(model_name)
+        if no_spec: self.llm = LLM(model_name, max_num_seqs=max_num_seqs)
         else:
             if mars: RejectionSampler.forward = lambda self, *args, **kwargs: mars_forward(self, *args, logit_ratio=logit_ratio, **kwargs)
             self.llm = LLM(model_name, speculative_config={"method": "draft_model", "model": draft_model_name, "num_speculative_tokens": num_spec_tokens})
@@ -70,9 +71,9 @@ if __name__ == "__main__":
 
     tokenizer = AutoTokenizer.from_pretrained("/scratch/an4245/Qwen2.5-Instruct-Tokenizer")
     news_ds = load_dataset("abisee/cnn_dailymail", "3.0.0")["test"].filter(lambda row: len(tokenizer(row["article"]).input_ids) < max_news_len).select(range(num_test))
-    news = SpecDec(args.no_spec, args.num_spec_tokens, args.mars, model_name, draft_model_name)   
+    news = SpecDec(args.no_spec, args.num_spec_tokens, args.mars, model_name, draft_model_name, max_num_seqs=8)   
     news.run(
         ds=news_ds,
         gold_type="str",
-        run_name="no-spec"
+        run_name="no-spec",
     )
