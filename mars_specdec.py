@@ -48,8 +48,8 @@ class SpecDec:
         outputs = [x.outputs[0].text for x in self.llm.chat(msgs, params, chat_template_kwargs={"enable_thinking": False})]
         return outputs, time.time() - t
 
-    def run(self, ds: Dataset, gold_type: str, run_name: str):
-        run = wandb.init(project="Specdec", config={"max_num_seqs": self.max_num_seqs, "num_spec_tokens": self.num_spec_tokens})
+    def run(self, ds: Dataset, gold_type: str, group_name: str):
+        run = wandb.init(project="Specdec", group_name=group_name, config={"max_num_seqs": self.max_num_seqs, "num_spec_tokens": self.num_spec_tokens})
         msgs = [[{"role": "user", "content": "Summarize the following article: " + row["article"]}] for row in ds]  
         outputs, duration = self.decode(msgs)
         score = [self.scorer.score(o, row["highlights"], gold_type) for o, row in zip(outputs, ds)]  
