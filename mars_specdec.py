@@ -68,7 +68,7 @@ if __name__ == "__main__":
     draft_model_name = "Qwen/Qwen3-1.7B"
 
 
-    num_test = 500
+    num_test = 100
     max_news_len = 5000  
 
     tokenizer = AutoTokenizer.from_pretrained("/scratch/an4245/Qwen2.5-Instruct-Tokenizer")
