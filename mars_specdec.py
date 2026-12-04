@@ -46,7 +46,7 @@ class SpecDec:
         return outputs, time.time() - t
 
     def run(self, ds: Dataset, gold_type: str):
-        run = wandb.init(project="Specdec", name={f"mars:{self.mars}, num_spec_tokens: {self.num_spec_tokens}"})
+        run = wandb.init(project="Specdec", name={f"mars:{self.mars} | num_spec_tokens: {self.num_spec_tokens}"})
         msgs = [[{"role": "user", "content": "Summarize the following article: " + row["article"]}] for row in ds]  
         outputs, duration = self.decode(msgs)
         score = [self.scorer.score(o, row["highlights"], gold_type) for o, row in zip(outputs, ds)]  
