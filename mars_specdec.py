@@ -23,11 +23,11 @@ def mars_forward(self, metadata, draft_probs, target_logits, *args, logit_ratio=
 class SpecDec:
     def __init__(
         self,
-        autoreg: bool,
-        num_spec_tokens: int,
-        mars: bool,
         model_name: str,
         draft_model_name: str,
+        autoreg: bool = True,
+        num_spec_tokens: int = None,
+        mars: bool = False,
         max_new_tokens: int = 200,
         max_num_seqs: int = None,
         logit_ratio: float = 0.9,
@@ -49,7 +49,7 @@ class SpecDec:
         return outputs, time.time() - t
 
     def run(self, ds: Dataset, gold_type: str, group_name: str):
-        run = wandb.init(project="Specdec", group_name=group_name, config={"max_num_seqs": self.max_num_seqs, "num_spec_tokens": self.num_spec_tokens})
+        run = wandb.init(project="Specdec", group_name=group_name, config={"max_num_seqs": self.max_num_seqs})
         msgs = [[{"role": "user", "content": "Summarize the following article: " + row["article"]}] for row in ds]  
         outputs, duration = self.decode(msgs)
         score = [self.scorer.score(o, row["highlights"], gold_type) for o, row in zip(outputs, ds)]  
@@ -73,9 +73,9 @@ if __name__ == "__main__":
 
     tokenizer = AutoTokenizer.from_pretrained("/scratch/an4245/Qwen2.5-Instruct-Tokenizer")
     news_ds = load_dataset("abisee/cnn_dailymail", "3.0.0")["test"].filter(lambda row: len(tokenizer(row["article"]).input_ids) < max_news_len).select(range(num_test))
-    news = SpecDec(args.autoreg, args.num_spec_tokens, args.mars, model_name, draft_model_name, max_num_seqs=args.max_num_seqs)   
+    news = SpecDec(model_name, draft_model_name, autoreg=args.autoreg, max_num_seqs=args.max_num_seqs)  
     news.run(
         ds=news_ds,
         gold_type="str",
-        run_name="no-spec",
+        group_name="autoreg_sweep",
     )
