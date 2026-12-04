@@ -2,9 +2,6 @@ import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer, DynamicCache
 from datasets import Dataset
 from torch.utils.data import DataLoader
-import os   
-import torch.distributed as dist  
-from torch.utils.data.distributed import DistributedSampler 
 import re
 import wandb
 from datasets import load_from_disk
@@ -54,12 +51,9 @@ class EnsembleSpecdec:
         )
         if load_dir is not None:
             self.head.load_state_dict(torch.load(load_dir))
-        for param in self.head.parameters():
-            dist.broadcast(param.data, src=0)
         self.head_optim = torch.optim.AdamW(self.head.parameters(), lr=lr)
         self.max_new_tokens = max_new_tokens
         self.v = len(self.tokenizer)
-        
 
     def collate_fn(self, batch):
         max_len = max([len(x["prompt_ids"]) for x in batch])
@@ -180,7 +174,7 @@ class EnsembleSpecdec:
         tv = torch.stack(tv, dim=1)
         return info, tv, end, prompt
 
-    def run(
+    def train(
         self,
         ds: Dataset,
         gold_type: str = "int",
@@ -192,16 +186,13 @@ class EnsembleSpecdec:
         reg: float = 0.3,
     ):
 
-        
-        run = wandb.init(
-            project="Specdec", mode=None if dist.get_rank() == 0 else "disabled"
-        )
+        run = wandb.init(project="Specdec")
 
         temp = max(temp, 0.01)
         loader = DataLoader(
             ds,
             batch_size=batch_size,
-            sampler=DistributedSampler(ds, shuffle=True),
+            shuffle=True,
             collate_fn=self.collate_fn,
         )
         for batch in loader:
@@ -216,49 +207,82 @@ class EnsembleSpecdec:
             loss = self.get_loss(info, tv, end, reward, eps, reg)
             self.head_optim.zero_grad()
             loss.backward()
-            for param in self.head.parameters():
-                dist.all_reduce(param.grad, op=dist.ReduceOp.AVG)
             self.head_optim.step()
-            wandb.log({"train-loss": loss.item()}) 
+            wandb.log({"train-loss": loss.item()})
 
-        if save_dir is not None and dist.get_rank() == 0:   
+        if save_dir is not None:
             torch.save(self.head.state_dict(), save_dir)
 
         run.finish()
         return
 
+    @torch.no_grad
+    def validate(
+        self,
+        ds: Dataset,
+        gold_type: str = "str",
+        batch_size: int = 12,
+        temp: float = 0.5,
+        eps: float = 1e-8,
+        reg: float = 0.3,
+    ):
+
+        run = wandb.init(project="Specdec", name="collabver")
+
+        temp = max(temp, 0.01)
+        loader = DataLoader(
+            ds,
+            batch_size=batch_size,
+            shuffle=True,
+            collate_fn=self.collate_fn,
+        )
+        for batch in loader:
+            prompt = batch["prompt_ids"].to(self.device)
+            prefix_len = prompt.shape[1]
+            mask = batch["mask"].to(self.device)
+            _, _, end, prompt = self.decode(prompt, mask, temp)
+            reward = self.get_reward(
+                prefix_len, gold_type, batch["gold"], prompt, end.tolist()
+            )
+            wandb.log({"valid-score": reward.item()})
+
+        run.finish()
+        return
+
+
+# .select(range(num_samples))
+
+
+def load_data(num_samples: int, split: str, max_len: int, name_or_path: str):
+    ds = load_from_disk(name)[split].filter(
+        lambda ids: [len(x) < max_len for x in ids],
+        batched=True,
+        input_columns="prompt_ids",
+        keep_in_memory=True,
+    )
+    return ds
+
 
 if __name__ == "__main__":
-    dist.init_process_group("nccl")
-    local_rank = int(os.environ["LOCAL_RANK"])
-    torch.cuda.set_device(local_rank)
-
     draft_model = AutoModelForCausalLM.from_pretrained(
-        "/scratch/an4245/Qwen2.5-1.5B-Instruct", device_map=f"cuda:{local_rank}", dtype=torch.bfloat16
+        "/scratch/an4245/Qwen2.5-1.5B-Instruct", device_map="cuda", dtype=torch.bfloat16
     )
     model = AutoModelForCausalLM.from_pretrained(
-        "/scratch/an4245/Qwen2.5-7B-Instruct", device_map=f"cuda:{local_rank}", dtype=torch.bfloat16
+        "/scratch/an4245/Qwen2.5-7B-Instruct", device_map="cuda", dtype=torch.bfloat16
     )
     tokenizer = AutoTokenizer.from_pretrained(
         "/scratch/an4245/Qwen2.5-Instruct-Tokenizer"
     )
 
     num_train = 5000
+    num_valid = 100
     max_news_len = 1024
 
-    news_ds = load_from_disk("/scratch/an4245/cnndm")["train"].filter(
-        lambda ids: [len(x) < max_news_len for x in ids],
-        batched=True,
-        input_columns="prompt_ids",
-        keep_in_memory=True,
-    ).select(range(num_train))
-
-
-    news = EnsembleSpecdec(tokenizer, model, draft_model)
-    news.run(
-        ds=news_ds,
-        gold_type="str",
-        save_dir="/scratch/an4245/Qwen2.5-1.5-7-news-head",
+    ds = load_data(num_valid, "validation", max_news_len, "/scratch/an4245/cnndm")
+    news = EnsembleSpecdec(
+        tokenizer,
+        model,
+        draft_model,
+        load_dir="/scratch/an4245/Qwen2.5-1.5-7-news-head",
     )
-
-    dist.destroy_process_group()   
+    news.validate(ds)

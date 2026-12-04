@@ -12,6 +12,7 @@ dependencies = [
     "evaluate>=0.4.6",
     "rouge-score>=0.1.2",
     "tyro>=1.0.17",
+    "black>=26.10.1",
 ]
 
 

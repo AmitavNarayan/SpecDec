@@ -1,6 +1,7 @@
 import re
 import evaluate
 
+
 class Scorer:
     def __init__(self):
         self.rouge_method = evaluate.load("rouge")
