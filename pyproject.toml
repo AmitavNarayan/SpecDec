@@ -13,6 +13,7 @@ dependencies = [
     "rouge-score>=0.1.2",
     "tyro>=1.0.17",
     "black>=26.10.1",
+    "statistics>=1.0.3.5",
 ]
 
 

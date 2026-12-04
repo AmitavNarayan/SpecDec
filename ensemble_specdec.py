@@ -7,6 +7,7 @@ import wandb
 from datasets import load_from_disk
 from utils.scorers import Scorer
 from statistics import mean
+import time
 
 
 class Head(torch.nn.Module):
@@ -235,7 +236,7 @@ class EnsembleSpecdec:
         loader = DataLoader(
             ds,
             batch_size=batch_size,
-            shuffle=True,
+            shuffle=False,
             collate_fn=self.collate_fn,
         )
         scores = []
