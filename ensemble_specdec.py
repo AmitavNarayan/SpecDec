@@ -216,6 +216,7 @@ class EnsembleSpecdec:
         run.finish()
         return
 
+    
     @torch.no_grad
     def validate(
         self,
@@ -248,10 +249,6 @@ class EnsembleSpecdec:
 
         run.finish()
         return
-
-
-# .select(range(num_samples))
-
 
 def load_data(num_samples: int, split: str, max_len: int, name_or_path: str):
     ds = load_from_disk(name)[split].filter(
