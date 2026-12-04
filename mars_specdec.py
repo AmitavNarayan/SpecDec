@@ -67,7 +67,7 @@ if __name__ == "__main__":
 
     tokenizer = AutoTokenizer.from_pretrained("/scratch/an4245/Qwen2.5-Instruct-Tokenizer")
     news_ds = load_dataset("abisee/cnn_dailymail", "3.0.0")["test"].filter(lambda row: len(tokenizer(row["article"]).input_ids) < max_news_len).select(range(num_test))
-    news = SpecDec(args.num_spec_tokens, args.mars, model_path, draft_model_path)   
+    news = SpecDec(args.num_spec_tokens, args.mars, model_name, draft_model_name)   
     news.run(
         ds=news_ds,
         gold_type="str",
