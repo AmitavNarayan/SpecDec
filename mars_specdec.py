@@ -34,6 +34,7 @@ class SpecDec:
 
     ):
         self.scorer = Scorer()
+        self.max_num_seqs, self.max_new_tokens = max_num_seqs, max_new_tokens
         if no_spec: self.llm = LLM(model_name, max_num_seqs=max_num_seqs)
         else:
             if mars: RejectionSampler.forward = lambda self, *args, **kwargs: mars_forward(self, *args, logit_ratio=logit_ratio, **kwargs)
@@ -48,7 +49,7 @@ class SpecDec:
         return outputs, time.time() - t
 
     def run(self, ds: Dataset, gold_type: str, run_name: str):
-        run = wandb.init(project="Specdec", name=run_name)
+        run = wandb.init(project="Specdec", config={"max_num_seqs": self.max_num_seqs, "num_spec_tokens": self.num_spec_tokens})
         msgs = [[{"role": "user", "content": "Summarize the following article: " + row["article"]}] for row in ds]  
         outputs, duration = self.decode(msgs)
         score = [self.scorer.score(o, row["highlights"], gold_type) for o, row in zip(outputs, ds)]  
@@ -67,7 +68,7 @@ if __name__ == "__main__":
     draft_model_name = "Qwen/Qwen3-1.7B"
 
 
-    num_test = 5000
+    num_test = 500
     max_news_len = 5000  
 
     tokenizer = AutoTokenizer.from_pretrained("/scratch/an4245/Qwen2.5-Instruct-Tokenizer")
