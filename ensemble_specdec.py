@@ -39,6 +39,7 @@ class EnsembleSpecdec:
         max_new_tokens: int = 200,
         load_dir: str = None,
     ):
+        self.scorer = Scorer()
         self.tokenizer = tokenizer
         self.m = model
         self.device = self.m.device
@@ -58,7 +59,7 @@ class EnsembleSpecdec:
         self.head_optim = torch.optim.AdamW(self.head.parameters(), lr=lr)
         self.max_new_tokens = max_new_tokens
         self.v = len(self.tokenizer)
-        self.scorer = Scorer()
+        
 
     def collate_fn(self, batch):
         max_len = max([len(x["prompt_ids"]) for x in batch])

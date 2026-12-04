@@ -31,12 +31,13 @@ class SpecDec:
         logit_ratio: float = 0.9,
 
     ):
+        self.scorer = Scorer()
         self.mars = mars
         self.num_spec_tokens = num_spec_tokens
         if mars: RejectionSampler.forward = lambda self, *args, **kwargs: mars_forward(self, *args, logit_ratio=logit_ratio, **kwargs)
         self.llm = LLM(model_path, speculative_config={"method": "draft_model", "model": draft_model_path, "num_speculative_tokens": num_spec_tokens})
         self.max_new_tokens = max_new_tokens
-        self.scorer = Scorer()
+        
 
     def decode(self, msgs: list[list[dict]]):
         params = SamplingParams(max_tokens = self.max_new_tokens, temperature=TEMP)   
