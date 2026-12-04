@@ -9,6 +9,7 @@ dependencies = [
     "datasets",
     "accelerate",
     "wandb",
+    "evaluate>=0.4.6",
 ]
 
 
