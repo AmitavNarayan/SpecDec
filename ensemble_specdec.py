@@ -272,7 +272,7 @@ if __name__ == "__main__":
         torch_dtype=torch.bfloat16,
     )
     tokenizer = AutoTokenizer.from_pretrained(
-        "Qwen/Qwen2.5-75B-Instruct"
+        "Qwen/Qwen2.5-7B-Instruct"
     )
 
     news = EnsembleSpecdec(
