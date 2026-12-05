@@ -268,7 +268,7 @@ if __name__ == "__main__":
         torch_dtype=torch.bfloat16,
     )
     model = AutoModelForCausalLM.from_pretrained(
-        "Qwen/Qwen2.7B-Instruct",
+        "Qwen/Qwen25-7B-Instruct",
         device_map=device,
         torch_dtype=torch.bfloat16,
     )
