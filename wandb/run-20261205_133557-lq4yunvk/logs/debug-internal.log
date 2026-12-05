@@ -23,3 +23,5 @@
 {"time":"2026-12-05T13:37:44.123623-05:00","level":"INFO","msg":"filestream: request sent","status":"200 OK"}
 {"time":"2026-12-05T13:37:59.014457-05:00","level":"INFO","msg":"filestream: sending request","total_files":3,"history_offset":1,"history_lines":1,"events_offset":8,"events_lines":1}
 {"time":"2026-12-05T13:37:59.127294-05:00","level":"INFO","msg":"filestream: request sent","status":"200 OK"}
+{"time":"2026-12-05T13:38:14.013448-05:00","level":"INFO","msg":"filestream: sending request","total_files":1,"events_offset":9,"events_lines":1}
+{"time":"2026-12-05T13:38:14.131497-05:00","level":"INFO","msg":"filestream: request sent","status":"200 OK"}
