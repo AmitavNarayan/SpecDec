@@ -282,9 +282,6 @@ if __name__ == "__main__":
         draft_model,
     )
 
-    num_test = 100
-    num_train = 5000
-    max_len = 1024
     news_ds = Data(name="abisee/cnn_dailymail", tokenizer=tokenizer, max_len=1024)
-    news.train(news_ds.load(num_samples=num_test, split="train"), save_dir="head", gold_type="str")
-    news.validate(news_ds.load(num_samples=num_train, split="test"), gold_type="str")
+    news.train(news_ds.load(num_samples=5000, split="train"), save_dir="head", gold_type="str")
+    news.validate(news_ds.load(num_samples=100, split="test"), gold_type="str")
