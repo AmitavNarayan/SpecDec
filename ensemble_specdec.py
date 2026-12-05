@@ -258,7 +258,7 @@ class EnsembleSpecdec:
 
 def load_data(tokenizer: AutoTokenizer, num_samples: int, split: str, ds_name: str, max_len: int = math.inf, q_name: str = "question", a_name: str = "answer"):
     fn = lambda text: tokenizer.tokenize(text, truncation=True, max_length=max_len)
-    ds = ds.load_dataset(ds_name)[split]
+    ds = load_dataset(ds_name)[split]
     ds = ds.map(lambda row: {"prompt_ids": fn(row[q_name]), "gold": fn(row[a_name])}, batched=True)
     ds = ds.select(range(num_samples))
     return ds
