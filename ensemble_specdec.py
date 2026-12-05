@@ -264,8 +264,8 @@ def load_data(
     split: str,
     ds_name: str,
     max_len: int = None,
-    q_name: str = "question",
-    a_name: str = "answer",
+    p_name: str = "question",
+    g_name: str = "answer",
     config: str = None,
 ):
     fn = lambda text: tokenizer(text, truncation=True, max_length=max_len)[
@@ -275,7 +275,7 @@ def load_data(
     ds = load_dataset(ds_name, name=config, split=split)
     ds = ds.select(range(min(num_samples, len(ds))))
     ds = ds.map(
-        lambda row: {"prompt_ids": fn(row[q_name]), "gold": fn(row[a_name])},
+        lambda row: {"prompt_ids": fn(row[p_name]), "gold": row[g_name]},
         batched=True,
     )
     return ds
@@ -305,8 +305,8 @@ if __name__ == "__main__":
         "test",
         "abisee/cnn_dailymail",
         max_len=max_len,
-        q_name="article",
-        a_name="highlights",
+        p_name="article",
+        g_name="highlights",
         config="3.0.0",
     )
     math_ds = load_data(
@@ -325,4 +325,4 @@ if __name__ == "__main__":
         load_dir="/scratch/an4245/Qwen2.5-1.5-7-news-head",
     )
     news.validate(news_ds)
-    news.validate(math_ds)
+    news.validate(math_ds, gold_type="int")
