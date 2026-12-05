@@ -257,23 +257,20 @@ class EnsembleSpecdec:
 
 
 
-    
-
-
 if __name__ == "__main__":
     device = "cuda" if torch.cuda.is_available() else "mps" 
     draft_model = AutoModelForCausalLM.from_pretrained(
-        "Qwen/Qwen2.5-0.5B-Instruct",
+        "Qwen/Qwen2.5-7B-Instruct",
         device_map=device,
         torch_dtype=torch.bfloat16,
     )
     model = AutoModelForCausalLM.from_pretrained(
-        "Qwen/Qwen2.5-0.5B-Instruct",
+        "Qwen/Qwen2.5-7B-Instruct",
         device_map=device,
         torch_dtype=torch.bfloat16,
     )
     tokenizer = AutoTokenizer.from_pretrained(
-        "Qwen/Qwen2.5-0.5B-Instruct"
+        "Qwen/Qwen2.5-7B-Instruct"
     )
     
 
@@ -284,5 +281,8 @@ if __name__ == "__main__":
     )
 
     news_ds = Data(name="abisee/cnn_dailymail", tokenizer=tokenizer, max_len=1024)
-    news.train(news_ds.load(num_samples=50, split="train"), save_dir="head", gold_type="str")
-    news.validate(news_ds.load(num_samples=50, split="test"), gold_type="str")
+    math_ds = Data(name="openai/gsm8k", tokenizer=tokenizer)
+
+    news.train(news_ds.load(num_samples=5000, split="train"), save_dir="head", gold_type="str")
+    news.validate(news_ds.load(num_samples=100, split="test"), gold_type="str")
+    news.validate(math_ds.load(num_samples=100, split="test"), gold_type="int")
