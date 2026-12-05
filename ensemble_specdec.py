@@ -287,5 +287,5 @@ if __name__ == "__main__":
 
     news.train(news_ds.load(num_samples=5000, split="train"), save_dir="head", gold_type="str")
     news.load("head")
-    news.validate(news_ds.load(num_samples=100, split="test"), gold_type="str")
-    news.validate(math_ds.load(num_samples=100, split="test"), gold_type="int")
+    news.validate(news_ds.load(num_samples=100, split="test"), gold_type="str", run_name="diversed_news_on_news")
+    news.validate(math_ds.load(num_samples=100, split="test"), gold_type="int", run_name="diversed_news_on_math")
