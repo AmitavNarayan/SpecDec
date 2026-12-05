@@ -256,9 +256,16 @@ class EnsembleSpecdec:
         return
     
 
-def load_data(tokenizer: AutoTokenizer, num_samples: int, split: str, ds_name: str, max_len: int = math.inf, q_name: str = "question", a_name: str = "answer"):
+def load_data(tokenizer: AutoTokenizer, 
+    num_samples: int, 
+    split: str, 
+    ds_name: str, 
+    max_len: int = math.inf, 
+    q_name: str = "question", 
+    a_name: str = "answer",
+    config: str = None):
     fn = lambda text: tokenizer.tokenize(text, truncation=True, max_length=max_len)
-    ds = load_dataset(ds_name)[split]
+    ds = load_dataset(ds_name, config=config)[split]
     ds = ds.map(lambda row: {"prompt_ids": fn(row[q_name]), "gold": fn(row[a_name])}, batched=True)
     ds = ds.select(range(num_samples))
     return ds
@@ -278,7 +285,7 @@ if __name__ == "__main__":
     num_train = 5000
     num_test = 100
     max_len = 1024
-    news_ds = load_data(tokenizer, num_test, "test", "abisee/cnn_dailymail", max_len)
+    news_ds = load_data(tokenizer, num_test, "test", "abisee/cnn_dailymail", max_len, "3.0.0")
     math_ds = load_data(tokenizer, num_test, "test", "openai/gsm8k", max_len)
     news = EnsembleSpecdec(
         tokenizer,
