@@ -12,7 +12,7 @@ class Scorer:
             rouge_inputs = {
                 "predictions": [ans],
                 "references": [gold],
-                "rouge_types": ["rouge2"],
+                "rouge_types": ["rougeLsum"],
                 "use_stemmer": True,
                 "use_aggregator": False,
             }

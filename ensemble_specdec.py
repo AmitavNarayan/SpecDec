@@ -52,11 +52,13 @@ class EnsembleSpecdec:
             self.device,
             head_dtype,
         )
-        if load_dir is not None:
-            self.head.load_state_dict(torch.load(load_dir, map_location=self.device))
+        if load_dir is not None: self.load(load_dir)
         self.head_optim = torch.optim.AdamW(self.head.parameters(), lr=lr)
         self.max_new_tokens = max_new_tokens
         self.v = len(self.tokenizer)
+
+    def load(self, load_dir: str = None):
+        self.head.load_state_dict(torch.load(load_dir, map_location=self.device))
 
     def collate_fn(self, batch):
         max_len = max([len(x["prompt_id"]) for x in batch])
@@ -284,5 +286,6 @@ if __name__ == "__main__":
     math_ds = Data(name="openai/gsm8k", tokenizer=tokenizer)
 
     news.train(news_ds.load(num_samples=5000, split="train"), save_dir="head", gold_type="str")
+    news.load("head")
     news.validate(news_ds.load(num_samples=100, split="test"), gold_type="str")
     news.validate(math_ds.load(num_samples=100, split="test"), gold_type="int")
