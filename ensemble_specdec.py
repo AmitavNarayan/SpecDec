@@ -217,7 +217,6 @@ class EnsembleSpecdec:
         run.finish()
         return
 
-    
     @torch.no_grad
     def validate(
         self,
@@ -254,7 +253,6 @@ class EnsembleSpecdec:
 
         run.finish()
         return
-    
 
 
 def load_data(
@@ -266,15 +264,20 @@ def load_data(
     p_name: str = "question",
     g_name: str = "answer",
     config: str = None,
-    q_prefix: str = ""
+    q_prefix: str = "",
 ):
-    q_fn = lambda text: tokenizer.apply_chat_template([{"role": "user", "content": q_prefix+text}], tokenize=True, add_generation_prompt=True)
+    q_fn = lambda text: tokenizer.apply_chat_template(
+        [{"role": "user", "content": q_prefix + text}],
+        tokenize=True,
+        add_generation_prompt=True,
+    )
     g_fn = lambda text: text.split("####")[-1].strip() if "####" in text else text
     ds = load_dataset(ds_name, name=config, split=split)
     ds = ds.map(
         lambda row: {"prompt_ids": q_fn(row[p_name]), "gold": row[g_name]},
     )
-    if max_len is not None: ds = ds.filter(lambda row: len(row["prompt_ids"]) < max_len)
+    if max_len is not None:
+        ds = ds.filter(lambda row: len(row["prompt_ids"]) < max_len)
     ds = ds.select(range(min(num_samples, len(ds))))
     return ds
 
@@ -306,7 +309,7 @@ if __name__ == "__main__":
         p_name="article",
         g_name="highlights",
         config="3.0.0",
-        q_prefix="Summarize the following article. "
+        q_prefix="Summarize the following article. ",
     )
     math_ds = load_data(
         tokenizer,
@@ -315,14 +318,13 @@ if __name__ == "__main__":
         "openai/gsm8k",
         max_len=max_len,
         config="main",
-        q_prefix="Answer the following question and give a single numeric value. "
+        q_prefix="Answer the following question and give a single numeric value. ",
     )
 
     news = EnsembleSpecdec(
         tokenizer,
         model,
         draft_model,
-        
     )
     news.train("/scratch/an4245/res-head")
     news.validate(news_ds)
