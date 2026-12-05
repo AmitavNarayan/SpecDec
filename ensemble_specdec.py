@@ -1,13 +1,11 @@
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer, DynamicCache
-from datasets import Dataset
+from datasets import Dataset, load_dataset
 from torch.utils.data import DataLoader
-import re
 import wandb
-from datasets import load_from_disk
 from utils.scorers import Scorer
 from statistics import mean
-import time
+import math
 
 
 class Head(torch.nn.Module):
@@ -97,7 +95,7 @@ class EnsembleSpecdec:
     def get_loss(
         self,
         info: dict[AutoModelForCausalLM, dict],
-        tv: torch.Tensor,
+        total_var: torch.Tensor,
         end: torch.Tensor,
         reward: torch.Tensor,
         eps: float,
@@ -107,7 +105,7 @@ class EnsembleSpecdec:
         p, q = [info[x]["p"] for x in [self.m, self.dm]]
         adv = (reward - reward.mean()) / (reward.std() + eps)
         loss = end * (
-            -adv[:, None] * (q + w * (p - q)).clamp(min=eps).log() + reg * w * tv
+            -adv[:, None] * (q + w * (p - q)).clamp(min=eps).log() + reg * w * total_var
         )
         num_r = end.shape[0]
         loss = (loss / num_r).sum()
@@ -130,7 +128,7 @@ class EnsembleSpecdec:
             "position_ids": pos_ids,
         }
 
-        tv = []
+        total_var = []
         info = {self.m: {}, self.dm: {}}
         for key in info:
             info[key] = {"cache": DynamicCache(), "h": [], "p": []}
@@ -145,7 +143,7 @@ class EnsembleSpecdec:
                 p_info[m] = torch.softmax(
                     m.lm_head(info[m]["h"][-1])[:, : self.v].float() / temp, dim=-1
                 )
-            tv.append(0.5 * (p_info[self.m] - p_info[self.dm]).abs().sum(dim=-1))
+            total_var.append(0.5 * (p_info[self.m] - p_info[self.dm]).abs().sum(dim=-1))
             w = self.head(info[self.dm]["h"][-1], info[self.m]["h"][-1])[:, None]
             preds = torch.multinomial((1 - w) * p_info[self.dm] + w * p_info[self.m], 1)
             for m in info:
@@ -169,12 +167,12 @@ class EnsembleSpecdec:
             if (end < self.max_new_tokens).all():
                 break
 
-        end = torch.arange(len(tv), device=self.device)[None] <= end[:, None]
+        end = torch.arange(len(total_var), device=self.device)[None] <= end[:, None]
         for key in info:
             for x in ["h", "p"]:
                 info[key][x] = torch.stack(info[key][x], dim=1)
-        tv = torch.stack(tv, dim=1)
-        return info, tv, end, prompt
+        total_var = torch.stack(total_var, dim=1)
+        return info, total_var, end, prompt
 
     def train(
         self,
@@ -204,9 +202,9 @@ class EnsembleSpecdec:
             prefix_len = prompt.shape[1]
             mask = batch["mask"].to(self.device).repeat_interleave(num_reps, dim=0)
             gold = [g for g in batch["gold"] for _ in range(num_reps)]
-            info, tv, end, prompt = self.decode(prompt, mask, temp)
+            info, total_var, end, prompt = self.decode(prompt, mask, temp)
             reward = self.get_reward(prefix_len, gold_type, gold, prompt, end.tolist())
-            loss = self.get_loss(info, tv, end, reward, eps, reg)
+            loss = self.get_loss(info, total_var, end, reward, eps, reg)
             self.head_optim.zero_grad()
             loss.backward()
             self.head_optim.step()
@@ -229,14 +227,13 @@ class EnsembleSpecdec:
         eps: float = 1e-8,
         reg: float = 0.3,
     ):
-
         run = wandb.init(project="Specdec", name="collabver")
 
         temp = max(temp, 0.01)
         loader = DataLoader(
             ds,
             batch_size=batch_size,
-            shuffle=False,
+            shuffle=True,
             collate_fn=self.collate_fn,
         )
         scores = []
@@ -246,6 +243,7 @@ class EnsembleSpecdec:
             prefix_len = prompt.shape[1]
             mask = batch["mask"].to(self.device)
             t = time.time()
+
             _, _, end, prompt = self.decode(prompt, mask, temp)
             durations.append(time.time() - t)
             reward = self.get_reward(
@@ -258,14 +256,11 @@ class EnsembleSpecdec:
         return
     
 
-
-def load_data(num_samples: int, split: str, max_len: int, name_or_path: str):
-    ds = load_from_disk(name_or_path)[split].filter(
-        lambda ids: [len(x) < max_len for x in ids],
-        batched=True,
-        input_columns="prompt_ids",
-        keep_in_memory=True,
-    ).select(range(num_samples))
+def load_data(tokenizer: AutoTokenizer, num_samples: int, split: str, ds_name: str, max_len: int = math.inf, q_name: str = "question", a_name: str = "answer"):
+    fn = lambda text: tokenizer.tokenize(text, truncation=True, max_length=max_len)
+    ds = ds.load_dataset(ds_name)[split]
+    ds = ds.map(lambda row: {"prompt_ids": fn(row[q_name]), "gold": fn(row[a_name])}, batched=True)
+    ds = ds.select(range(num_samples))
     return ds
 
 
@@ -281,14 +276,16 @@ if __name__ == "__main__":
     )
 
     num_train = 5000
-    num_valid = 100
-    max_news_len = 1024
-
-    ds = load_data(num_valid, "validation", max_news_len, "/scratch/an4245/cnndm")
+    num_test = 100
+    max_len = 1024
+    news_ds = load_data(tokenizer, num_test, "test", "abisee/cnn_dailymail", max_len)
+    math_ds = load_data(tokenizer, num_test, "test", "openai/gsm8k", max_len)
     news = EnsembleSpecdec(
         tokenizer,
         model,
         draft_model,
         load_dir="/scratch/an4245/Qwen2.5-1.5-7-news-head",
     )
-    news.validate(ds)
+    news.validate(news_ds)
+    news.validate(math_ds)
+    
