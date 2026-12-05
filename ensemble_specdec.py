@@ -256,37 +256,67 @@ class EnsembleSpecdec:
         return
     
 
-def load_data(tokenizer: AutoTokenizer, 
-    num_samples: int, 
-    split: str, 
-    ds_name: str, 
-    max_len: int = math.inf, 
-    q_name: str = "question", 
+
+def load_data(
+    tokenizer: AutoTokenizer,
+    num_samples: int,
+    split: str,
+    ds_name: str,
+    max_len: int = None,
+    q_name: str = "question",
     a_name: str = "answer",
-    config: str = None):
-    fn = lambda text: tokenizer.tokenize(text, truncation=True, max_length=max_len)
-    ds = load_dataset(ds_name, config=config)[split]
-    ds = ds.map(lambda row: {"prompt_ids": fn(row[q_name]), "gold": fn(row[a_name])}, batched=True)
-    ds = ds.select(range(num_samples))
+    config: str = None,
+):
+    fn = lambda text: tokenizer(text, truncation=True, max_length=max_len)[
+        "input_ids"
+    ]
+
+    ds = load_dataset(ds_name, name=config, split=split)
+    ds = ds.select(range(min(num_samples, len(ds))))
+    ds = ds.map(
+        lambda row: {"prompt_ids": fn(row[q_name]), "gold": fn(row[a_name])},
+        batched=True,
+    )
     return ds
 
 
 if __name__ == "__main__":
     draft_model = AutoModelForCausalLM.from_pretrained(
-        "/scratch/an4245/Qwen2.5-1.5B-Instruct", device_map="cuda", dtype=torch.bfloat16
+        "/scratch/an4245/Qwen2.5-1.5B-Instruct",
+        device_map="cuda",
+        torch_dtype=torch.bfloat16,
     )
     model = AutoModelForCausalLM.from_pretrained(
-        "/scratch/an4245/Qwen2.5-7B-Instruct", device_map="cuda", dtype=torch.bfloat16
+        "/scratch/an4245/Qwen2.5-7B-Instruct",
+        device_map="cuda",
+        torch_dtype=torch.bfloat16,
     )
     tokenizer = AutoTokenizer.from_pretrained(
         "/scratch/an4245/Qwen2.5-Instruct-Tokenizer"
     )
 
-    num_train = 5000
     num_test = 100
     max_len = 1024
-    news_ds = load_data(tokenizer, num_test, "test", "abisee/cnn_dailymail", max_len, "3.0.0")
-    math_ds = load_data(tokenizer, num_test, "test", "openai/gsm8k", max_len)
+
+    news_ds = load_data(
+        tokenizer,
+        num_test,
+        "test",
+        "abisee/cnn_dailymail",
+        max_len=max_len,
+        q_name="article",
+        a_name="highlights",
+        config="3.0.0",
+    )
+    math_ds = load_data(
+        tokenizer,
+        num_test,
+        "test",
+        "openai/gsm8k",
+        max_len=max_len,
+        config="main",
+    )
+
     news = EnsembleSpecdec(
         tokenizer,
         model,
@@ -295,4 +325,3 @@ if __name__ == "__main__":
     )
     news.validate(news_ds)
     news.validate(math_ds)
-    
