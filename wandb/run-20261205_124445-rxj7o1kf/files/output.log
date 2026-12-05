@@ -1,0 +1,15 @@
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/Users/amitavn/Projects/SpecDec/ensemble_specdec.py", line 288, in <module>
+    news.train(news_ds)
+  File "/Users/amitavn/Projects/SpecDec/ensemble_specdec.py", line 208, in train
+    reward = self.get_reward(prefix_len, gold_type, gold, prompt, end.tolist())
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/amitavn/Projects/SpecDec/ensemble_specdec.py", line 93, in get_reward
+    reward = self.scorer.score(text, gold[i], gold_type)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/amitavn/Projects/SpecDec/utils/scorers.py", line 23, in score
+    score = int(float(nums[-1]) == float(gold))
+                                   ^^^^^^^^^^^
+ValueError: could not convert string to float: 'Membership gives the ICC jurisdiction over alleged crimes committed in Palestinian territories since last June . Israel and the United States opposed the move, which could open the door to war crimes investigations against Israelis .'

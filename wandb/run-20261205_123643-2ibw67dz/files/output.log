@@ -1,0 +1,27 @@
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/Users/amitavn/Projects/SpecDec/ensemble_specdec.py", line 288, in <module>
+    news.validate(news_ds)
+  File "/Users/amitavn/Projects/SpecDec/.venv/lib/python3.12/site-packages/torch/utils/_contextlib.py", line 124, in decorate_context
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/amitavn/Projects/SpecDec/ensemble_specdec.py", line 241, in validate
+    for batch in loader:
+                 ^^^^^^
+  File "/Users/amitavn/Projects/SpecDec/.venv/lib/python3.12/site-packages/torch/utils/data/dataloader.py", line 725, in __next__
+    data = self._next_data()
+           ^^^^^^^^^^^^^^^^^
+  File "/Users/amitavn/Projects/SpecDec/.venv/lib/python3.12/site-packages/torch/utils/data/dataloader.py", line 784, in _next_data
+    index = self._next_index()  # may raise StopIteration
+            ^^^^^^^^^^^^^^^^^^
+  File "/Users/amitavn/Projects/SpecDec/.venv/lib/python3.12/site-packages/torch/utils/data/dataloader.py", line 715, in _next_index
+    return next(self._sampler_iter)  # may raise StopIteration
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/amitavn/Projects/SpecDec/.venv/lib/python3.12/site-packages/torch/utils/data/sampler.py", line 334, in __iter__
+    sampler_iter = iter(self.sampler)
+                   ^^^^^^^^^^^^^^^^^^
+  File "/Users/amitavn/Projects/SpecDec/.venv/lib/python3.12/site-packages/torch/utils/data/sampler.py", line 110, in __iter__
+    return iter(range(len(self.data_source)))
+                      ^^^^^^^^^^^^^^^^^^^^^
+TypeError: object of type 'Data' has no len()

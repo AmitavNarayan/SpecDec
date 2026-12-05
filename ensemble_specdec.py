@@ -1,12 +1,13 @@
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer, DynamicCache
-from datasets import Dataset, load_dataset
+from datasets import Dataset
 from torch.utils.data import DataLoader
 import wandb
 from utils.scorers import Scorer
 from statistics import mean
 import math
 import time
+from make_data import Data
 
 
 class Head(torch.nn.Module):
@@ -52,23 +53,23 @@ class EnsembleSpecdec:
             head_dtype,
         )
         if load_dir is not None:
-            self.head.load_state_dict(torch.load(load_dir))
+            self.head.load_state_dict(torch.load(load_dir, map_location=self.device))
         self.head_optim = torch.optim.AdamW(self.head.parameters(), lr=lr)
         self.max_new_tokens = max_new_tokens
         self.v = len(self.tokenizer)
 
     def collate_fn(self, batch):
-        max_len = max([len(x["prompt_ids"]) for x in batch])
-        new_batch = {"prompt_ids": [], "gold": [], "mask": []}
+        max_len = max([len(x["prompt_id"]) for x in batch])
+        new_batch = {"prompt_id": [], "gold_str": [], "mask": []}
         for x in batch:
-            p = x["prompt_ids"]
-            new_batch["prompt_ids"].append(
+            p = x["prompt_id"]
+            new_batch["prompt_id"].append(
                 [self.tokenizer.pad_token_id] * (max_len - len(p)) + p
             )
-            new_batch["gold"].append(x["gold"])
+            new_batch["gold_str"].append(x["gold_str"])
             new_batch["mask"].append([False] * (max_len - len(p)) + [True] * (len(p)))
         for key in new_batch:
-            if key == "prompt_ids":
+            if key == "prompt_id":
                 new_batch[key] = torch.tensor(new_batch[key], dtype=torch.long)
             if key == "mask":
                 new_batch[key] = torch.tensor(new_batch[key], dtype=torch.bool)
@@ -198,11 +199,11 @@ class EnsembleSpecdec:
         )
         for batch in loader:
             prompt = (
-                batch["prompt_ids"].to(self.device).repeat_interleave(num_reps, dim=0)
+                batch["prompt_id"].to(self.device).repeat_interleave(num_reps, dim=0)
             )
             prefix_len = prompt.shape[1]
             mask = batch["mask"].to(self.device).repeat_interleave(num_reps, dim=0)
-            gold = [g for g in batch["gold"] for _ in range(num_reps)]
+            gold = [g for g in batch["gold_str"] for _ in range(num_reps)]
             info, total_var, end, prompt = self.decode(prompt, mask, temp)
             reward = self.get_reward(prefix_len, gold_type, gold, prompt, end.tolist())
             loss = self.get_loss(info, total_var, end, reward, eps, reg)
@@ -238,7 +239,7 @@ class EnsembleSpecdec:
         scores = []
         durations = []
         for batch in loader:
-            prompt = batch["prompt_ids"].to(self.device)
+            prompt = batch["prompt_id"].to(self.device)
             prefix_len = prompt.shape[1]
             mask = batch["mask"].to(self.device)
             t = time.time()
@@ -246,7 +247,7 @@ class EnsembleSpecdec:
             _, _, end, prompt = self.decode(prompt, mask, temp)
             durations.append(time.time() - t)
             reward = self.get_reward(
-                prefix_len, gold_type, batch["gold"], prompt, end.tolist()
+                prefix_len, gold_type, batch["gold_str"], prompt, end.tolist()
             )
             scores.extend(reward.tolist())
         wandb.log({"valid-score": mean(scores), "duration": mean(durations)})
@@ -255,70 +256,23 @@ class EnsembleSpecdec:
         return
 
 
-def load_data(
-    tokenizer: AutoTokenizer,
-    num_samples: int,
-    split: str,
-    ds_name: str,
-    max_len: int = None,
-    p_name: str = "question",
-    g_name: str = "answer",
-    config: str = None,
-    q_prefix: str = "",
-):
-    q_fn = lambda text: tokenizer.apply_chat_template(
-        [{"role": "user", "content": q_prefix + text}],
-        tokenize=True,
-        add_generation_prompt=True,
-    )
-    g_fn = lambda text: text.split("####")[-1].strip() if "####" in text else text
-    ds = load_dataset(ds_name, name=config, split=split)
-    ds = ds.map(
-        lambda row: {"prompt_ids": q_fn(row[p_name]), "gold": row[g_name]},
-    )
-    if max_len is not None:
-        ds = ds.filter(lambda row: len(row["prompt_ids"]) < max_len)
-    ds = ds.select(range(min(num_samples, len(ds))))
-    return ds
+
+    
 
 
 if __name__ == "__main__":
     draft_model = AutoModelForCausalLM.from_pretrained(
-        "/scratch/an4245/Qwen2.5-1.5B-Instruct",
+        "Qwen/Qwen2.5-1.5B-Instruct",
         device_map="cuda",
         torch_dtype=torch.bfloat16,
     )
     model = AutoModelForCausalLM.from_pretrained(
-        "/scratch/an4245/Qwen2.5-7B-Instruct",
+        "Qwen/Qwen2.7B-Instruct",
         device_map="cuda",
         torch_dtype=torch.bfloat16,
     )
     tokenizer = AutoTokenizer.from_pretrained(
-        "/scratch/an4245/Qwen2.5-Instruct-Tokenizer"
-    )
-
-    num_test = 100
-    max_len = 1024
-
-    news_ds = load_data(
-        tokenizer,
-        num_test,
-        "test",
-        "abisee/cnn_dailymail",
-        max_len=max_len,
-        p_name="article",
-        g_name="highlights",
-        config="3.0.0",
-        q_prefix="Summarize the following article. ",
-    )
-    math_ds = load_data(
-        tokenizer,
-        num_test,
-        "test",
-        "openai/gsm8k",
-        max_len=max_len,
-        config="main",
-        q_prefix="Answer the following question and give a single numeric value. ",
+        "Qwen/Qwen2.5-75B-Instruct"
     )
 
     news = EnsembleSpecdec(
@@ -326,6 +280,10 @@ if __name__ == "__main__":
         model,
         draft_model,
     )
-    news.train("/scratch/an4245/res-head")
-    news.validate(news_ds)
-    news.validate(math_ds, gold_type="int")
+
+    num_test = 100
+    num_train = 5000
+    max_len = 1024
+    news_ds = Data(name="abisee/cnn_dailymail").load(tokenizer, num_samples=num_test, max_len=1024)
+    news.train(news_ds, save_dir="head", gold_type="str")
+    news.validate(news_ds, gold_type="str")

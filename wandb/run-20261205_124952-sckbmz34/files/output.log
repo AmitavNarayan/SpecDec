@@ -1,0 +1,38 @@
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/Users/amitavn/Projects/SpecDec/ensemble_specdec.py", line 288, in <module>
+    news.train(news_ds, save_dir="head", gold_type="str")
+  File "/Users/amitavn/Projects/SpecDec/ensemble_specdec.py", line 207, in train
+    info, total_var, end, prompt = self.decode(prompt, mask, temp)
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/amitavn/Projects/SpecDec/.venv/lib/python3.12/site-packages/torch/utils/_contextlib.py", line 124, in decorate_context
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/amitavn/Projects/SpecDec/ensemble_specdec.py", line 142, in decode
+    m.model(
+  File "/Users/amitavn/Projects/SpecDec/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1783, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/amitavn/Projects/SpecDec/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1794, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/amitavn/Projects/SpecDec/.venv/lib/python3.12/site-packages/transformers/utils/generic.py", line 1081, in wrapper
+    output = func(self, *args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/amitavn/Projects/SpecDec/.venv/lib/python3.12/site-packages/transformers/utils/output_capturing.py", line 287, in wrapper
+    outputs = func(self, *args, **kwargs)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/amitavn/Projects/SpecDec/.venv/lib/python3.12/site-packages/transformers/models/qwen2/modeling_qwen2.py", line 370, in forward
+    "full_attention": create_causal_mask(**mask_kwargs),
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/amitavn/Projects/SpecDec/.venv/lib/python3.12/site-packages/transformers/masking_utils.py", line 983, in create_causal_mask
+    causal_mask = mask_interface(
+                  ^^^^^^^^^^^^^^^
+  File "/Users/amitavn/Projects/SpecDec/.venv/lib/python3.12/site-packages/transformers/masking_utils.py", line 508, in sdpa_mask
+    mask_function = and_masks(mask_function, padding_mask_function(padding_mask))
+                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/amitavn/Projects/SpecDec/.venv/lib/python3.12/site-packages/transformers/masking_utils.py", line 169, in padding_mask_function
+    def padding_mask_function(padding_mask: torch.Tensor) -> Callable:
+
+KeyboardInterrupt

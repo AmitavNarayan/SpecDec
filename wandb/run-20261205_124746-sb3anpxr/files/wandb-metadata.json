@@ -1,0 +1,39 @@
+{
+  "os":  "macOS-26.6.2-arm64-arm-64bit",
+  "python":  "CPython 3.12.14",
+  "startedAt":  "2026-12-05T17:47:46.286588Z",
+  "program":  "-m ensemble_specdec",
+  "git":  {
+    "remote":  "https://github.com/AmitavNarayan/SpecDec.git",
+    "commit":  "c0e2b069219eeb663a7d3bac2de639291e522d3f"
+  },
+  "email":  "amitavnarayan2@gmail.com",
+  "root":  "/Users/amitavn/Projects/SpecDec",
+  "host":  "Amitavs-MacBook-Pro.local",
+  "executable":  "/Users/amitavn/Projects/SpecDec/.venv/bin/python3",
+  "cpu_count":  12,
+  "cpu_count_logical":  12,
+  "disk":  {
+    "/":  {
+      "total":  "994662584320",
+      "used":  "338782539776"
+    }
+  },
+  "memory":  {
+    "total":  "34359738368"
+  },
+  "cpu":  {
+    "model":  "Apple M2 Pro"
+  },
+  "apple":  {
+    "name":  "Apple M2 Pro",
+    "ecpuCores":  4,
+    "pcpuCores":  8,
+    "gpuCores":  19,
+    "memoryGb":  32,
+    "swapTotalBytes":  "2147483648",
+    "ramTotalBytes":  "34359738368",
+    "macModel":  "Mac14,9"
+  },
+  "writerId":  "01a24751-b2f2-7027-978b-1cf656d5a4ca"
+}

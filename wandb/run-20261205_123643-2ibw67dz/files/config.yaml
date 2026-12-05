@@ -1,0 +1,39 @@
+_wandb:
+    value:
+        cli_version: 0.31.3
+        e:
+            01a24747-97aa-7382-a60f-90a18b2e84f2:
+                email: amitavnarayan2@gmail.com
+                executable: /Users/amitavn/Projects/SpecDec/.venv/bin/python3
+                git:
+                    commit: c0e2b069219eeb663a7d3bac2de639291e522d3f
+                    remote: https://github.com/AmitavNarayan/SpecDec.git
+                host: Amitavs-MacBook-Pro.local
+                os: macOS-26.6.2-arm64-arm-64bit
+                program: -m ensemble_specdec
+                python: CPython 3.12.14
+                root: /Users/amitavn/Projects/SpecDec
+                startedAt: "2026-12-05T17:36:43.942541Z"
+                writerId: 01a24747-97aa-7382-a60f-90a18b2e84f2
+        m: []
+        python_version: 3.12.14
+        t:
+            "1":
+                - 1
+                - 11
+                - 49
+                - 51
+                - 71
+                - 100
+            "2":
+                - 1
+                - 11
+                - 49
+                - 51
+                - 71
+                - 100
+            "4": 3.12.14
+            "5": 0.31.3
+            "6": 5.19.0
+            "12": 0.31.3
+            "13": darwin-arm64
