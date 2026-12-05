@@ -1,0 +1,15 @@
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/Users/amitavn/Projects/SpecDec/ensemble_specdec.py", line 286, in <module>
+    news.train(news_ds.load(num_samples=5000, split="train"), save_dir="head", gold_type="str")
+  File "/Users/amitavn/Projects/SpecDec/ensemble_specdec.py", line 207, in train
+    info, total_var, end, prompt = self.decode(prompt, mask, temp)
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/amitavn/Projects/SpecDec/.venv/lib/python3.12/site-packages/torch/utils/_contextlib.py", line 124, in decorate_context
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/amitavn/Projects/SpecDec/ensemble_specdec.py", line 165, in decode
+    torch.ones((num_r, 1), device=self.device, dtype=torch.bool),
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+KeyboardInterrupt
