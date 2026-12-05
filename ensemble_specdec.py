@@ -275,6 +275,7 @@ if __name__ == "__main__":
     tokenizer = AutoTokenizer.from_pretrained(
         "Qwen/Qwen2.5-0.5B-Instruct"
     )
+    
 
     news = EnsembleSpecdec(
         tokenizer,
@@ -283,5 +284,5 @@ if __name__ == "__main__":
     )
 
     news_ds = Data(name="abisee/cnn_dailymail", tokenizer=tokenizer, max_len=1024)
-    news.train(news_ds.load(num_samples=5000, split="train"), save_dir="head", gold_type="str")
-    news.validate(news_ds.load(num_samples=100, split="test"), gold_type="str")
+    news.train(news_ds.load(num_samples=50, split="train"), save_dir="head", gold_type="str")
+    news.validate(news_ds.load(num_samples=50, split="test"), gold_type="str")

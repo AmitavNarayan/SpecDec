@@ -1,0 +1,60 @@
+_wandb:
+    value:
+        cli_version: 0.31.3
+        e:
+            01a2477d-d239-7b71-af05-2d935a4a4cfb:
+                apple:
+                    ecpuCores: 4
+                    gpuCores: 19
+                    macModel: Mac14,9
+                    memoryGb: 32
+                    name: Apple M2 Pro
+                    pcpuCores: 8
+                    ramTotalBytes: "34359738368"
+                    swapTotalBytes: "2147483648"
+                cpu:
+                    model: Apple M2 Pro
+                cpu_count: 12
+                cpu_count_logical: 12
+                disk:
+                    /:
+                        total: "994662584320"
+                        used: "342197145600"
+                email: amitavnarayan2@gmail.com
+                executable: /Users/amitavn/Projects/SpecDec/.venv/bin/python3
+                git:
+                    commit: 3c710d4378e204f4648d4e078e5e1e738368a542
+                    remote: https://github.com/AmitavNarayan/SpecDec.git
+                host: Amitavs-MacBook-Pro.local
+                memory:
+                    total: "34359738368"
+                os: macOS-26.6.2-arm64-arm-64bit
+                program: -m ensemble_specdec
+                python: CPython 3.12.14
+                root: /Users/amitavn/Projects/SpecDec
+                startedAt: "2026-12-05T18:35:57.877759Z"
+                writerId: 01a2477d-d239-7b71-af05-2d935a4a4cfb
+        m: []
+        python_version: 3.12.14
+        t:
+            "1":
+                - 1
+                - 11
+                - 49
+                - 51
+                - 71
+                - 100
+            "2":
+                - 1
+                - 11
+                - 49
+                - 51
+                - 71
+                - 100
+            "4": 3.12.14
+            "5": 0.31.3
+            "6": 5.19.0
+            "8":
+                - 16
+            "12": 0.31.3
+            "13": darwin-arm64
