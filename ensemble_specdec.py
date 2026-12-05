@@ -269,6 +269,7 @@ def load_data(
     q_prefix: str = ""
 ):
     q_fn = lambda text: tokenizer.apply_chat_template([{"role": "user", "content": q_prefix+text}], tokenize=True, add_generation_prompt=True)
+    g_fn = lambda text: text.split("####")[-1].strip() if "####" in text else text
     ds = load_dataset(ds_name, name=config, split=split)
     ds = ds.map(
         lambda row: {"prompt_ids": q_fn(row[p_name]), "gold": row[g_name]},
