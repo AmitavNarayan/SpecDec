@@ -22,7 +22,8 @@ class Head(torch.nn.Module):
 
     def forward(self, x_draft, x):
         x_draft, x = x_draft.to(self.f.weight.dtype), x.to(self.f.weight.dtype)
-        output = torch.sigmoid(self.f(torch.cat((x_draft, x), dim=-1))).squeeze(-1)
+        y = self.f(torch.cat((x_draft, x), dim=-1))
+        output = (y + torch.sigmoid(y)).squeeze(-1)
         return output
 
 
@@ -320,8 +321,8 @@ if __name__ == "__main__":
         tokenizer,
         model,
         draft_model,
-        load_dir="/scratch/an4245/Qwen2.5-1.5-7-news-head",
         
     )
+    news.train("/scratch/an4245/res-head")
     news.validate(news_ds)
     news.validate(math_ds, gold_type="int")
