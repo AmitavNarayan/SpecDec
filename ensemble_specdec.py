@@ -263,17 +263,17 @@ class EnsembleSpecdec:
 if __name__ == "__main__":
     device = "cuda" if torch.cuda.is_available() else "mps" 
     draft_model = AutoModelForCausalLM.from_pretrained(
-        "Qwen/Qwen2.5-1.5B-Instruct",
+        "Qwen/Qwen2.5-0.5B-Instruct",
         device_map=device,
         torch_dtype=torch.bfloat16,
     )
     model = AutoModelForCausalLM.from_pretrained(
-        "Qwen/Qwen2.5-7B-Instruct",
+        "Qwen/Qwen2.5-0.5B-Instruct",
         device_map=device,
         torch_dtype=torch.bfloat16,
     )
     tokenizer = AutoTokenizer.from_pretrained(
-        "Qwen/Qwen2.5-7B-Instruct"
+        "Qwen/Qwen2.5-0.5B-Instruct"
     )
 
     news = EnsembleSpecdec(
