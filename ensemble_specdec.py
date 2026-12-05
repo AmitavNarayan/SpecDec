@@ -193,7 +193,6 @@ class EnsembleSpecdec:
         loader = DataLoader(
             ds,
             batch_size=batch_size,
-            shuffle=True,
             collate_fn=self.collate_fn,
         )
         for batch in loader:
@@ -228,13 +227,12 @@ class EnsembleSpecdec:
         eps: float = 1e-8,
         reg: float = 0.3,
     ):
-        run = wandb.init(project="Specdec", name="collabver")
+        run = wandb.init(project="Specdec")
 
         temp = max(temp, 0.01)
         loader = DataLoader(
             ds,
             batch_size=batch_size,
-            shuffle=True,
             collate_fn=self.collate_fn,
         )
         scores = []
@@ -250,7 +248,7 @@ class EnsembleSpecdec:
             reward = self.get_reward(
                 prefix_len, gold_type, batch["gold"], prompt, end.tolist()
             )
-            scores.append(reward.mean().item())
+            scores.extend(reward.tolist())
         wandb.log({"valid-score": mean(scores), "duration": mean(durations)})
 
         run.finish()
@@ -267,17 +265,15 @@ def load_data(
     p_name: str = "question",
     g_name: str = "answer",
     config: str = None,
+    q_prefix: str = ""
 ):
-    fn = lambda text: tokenizer(text, truncation=True, max_length=max_len)[
-        "input_ids"
-    ]
-
+    q_fn = lambda text: tokenizer.apply_chat_template([{"role": "user", "content": q_prefix+text}], tokenize=True, add_generation_prompt=True)
     ds = load_dataset(ds_name, name=config, split=split)
-    ds = ds.select(range(min(num_samples, len(ds))))
     ds = ds.map(
-        lambda row: {"prompt_ids": fn(row[p_name]), "gold": row[g_name]},
-        batched=True,
+        lambda row: {"prompt_ids": q_fn(row[p_name]), "gold": row[g_name]},
     )
+    if max_len is not None: ds = ds.filter(lambda row: len(row["prompt_ids"]) < max_len)
+    ds = ds.select(range(min(num_samples, len(ds))))
     return ds
 
 
@@ -308,6 +304,7 @@ if __name__ == "__main__":
         p_name="article",
         g_name="highlights",
         config="3.0.0",
+        q_prefix="Summarize the following article. "
     )
     math_ds = load_data(
         tokenizer,
@@ -316,6 +313,7 @@ if __name__ == "__main__":
         "openai/gsm8k",
         max_len=max_len,
         config="main",
+        q_prefix="Answer the following question and give a single numeric value. "
     )
 
     news = EnsembleSpecdec(
@@ -323,6 +321,7 @@ if __name__ == "__main__":
         model,
         draft_model,
         load_dir="/scratch/an4245/Qwen2.5-1.5-7-news-head",
+        
     )
     news.validate(news_ds)
     news.validate(math_ds, gold_type="int")
